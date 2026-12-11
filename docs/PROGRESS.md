@@ -2,7 +2,7 @@
 
 > Passa-bastão entre conversas com a IA. Colar INTEIRO no início de cada chat novo.
 > Atualizar ao fim de cada aula e commitar. Manter curto (meta: menos de 150 linhas).
-> Última atualização: 2026-12-09
+> Última atualização: 2026-12-11
 
 ## 1. Objetivo
 Construir em 12 meses UM produto: AI Document Intelligence. Plataforma que recebe documentos (PDF), processa, faz busca semântica, chat com referências (RAG) e agentes. Aprender construindo, entendendo o porquê de cada decisão, para demonstrar em entrevistas de Engenharia de IA.
@@ -58,6 +58,8 @@ Projeto em ~/Documents/projetos/ai-document-intelligence
 ## 8. Concluído
 - Aula 0: ambiente (Node 26, pnpm, Ollama, llama3.2:3b validados)
 - Aula 1A: monorepo pnpm (pnpm-workspace.yaml, .node-version, .gitignore, apps/api com nome @aidoc/api)
+- Aula 1B: Fastify + GET /api/ai/health (Ollama) + primeiro teste Vitest
+- Aula 1C: POST /api/ai/chat com streaming SSE (NDJSON do Ollama -> eventos de domínio, cancelamento via AbortController, reply.hijack). Testes passando; falta teste manual com curl
 
 ## 9. Decisões tomadas
 - Monorepo pnpm; pacotes internos com escopo @aidoc/*
@@ -74,5 +76,4 @@ Projeto em ~/Documents/projetos/ai-document-intelligence
 (nada)
 
 ## 12. Próximo
-Aula 1B: instalar Fastify + TypeScript em apps/api, criar servidor, endpoint GET /api/ai/health que consulta o Ollama, primeiro teste com Vitest. Configurar remoto no GitHub (repo privado).
-
+Aula 1D: frontend React + Vite consumindo o stream SSE do /api/ai/chat. Antes: teste manual com curl (Ollama no ar) e conferir remoto GitHub.

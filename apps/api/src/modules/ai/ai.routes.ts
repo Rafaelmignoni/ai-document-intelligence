@@ -1,9 +1,43 @@
 import type { FastifyPluginAsync } from "fastify";
-import type { AiService } from "./ai.service.ts";
+import type { AiService, ChatMessage } from "./ai.service.ts";
+
+type ChatBody = { messages: ChatMessage[] };
 
 export const aiRoutes: FastifyPluginAsync<{ ai: AiService }> = async (
   app,
   { ai },
 ) => {
-  app.get("/health", async () => ai.checkHealth());
+  app.get("/health", async (_req, reply) => {
+    const health = await ai.checkHealth();
+    return reply.code(health.status === "up" ? 200 : 503).send(health);
+  });
+
+  app.post<{ Body: ChatBody }>("/chat", async (req, reply) => {
+    const { messages } = req.body;
+    if (!Array.isArray(messages) || messages.length === 0) {
+      return reply.code(400).send({ error: "messages é obrigatório" });
+    }
+
+    reply.hijack(); // assumimos a resposta: o Fastify não deve responder de novo
+
+    reply.raw.writeHead(200, {
+      "content-type": "text/event-stream",
+      "cache-control": "no-cache",
+      connection: "keep-alive",
+      "x-accel-buffering": "no", // impede proxy (nginx) de bufferizar
+    });
+
+    // Elo da cadeia de cancelamento: cliente desconectou -> aborta o Ollama.
+    const controller = new AbortController();
+    req.raw.on("close", () => controller.abort());
+
+    try {
+      for await (const event of ai.chatStream(messages, controller.signal)) {
+        if (controller.signal.aborted) break;
+        reply.raw.write(`data: ${JSON.stringify(event)}\n\n`);
+      }
+    } finally {
+      reply.raw.end();
+    }
+  });
 };

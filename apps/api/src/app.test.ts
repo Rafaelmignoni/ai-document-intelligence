@@ -6,6 +6,7 @@ describe("GET /api/ai/health", () => {
     const app = buildApp({
       ai: {
         checkHealth: async () => ({ status: "up", version: "0.0.0-test" }),
+        chatStream: async function* () {},
       },
     });
 
