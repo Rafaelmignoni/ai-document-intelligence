@@ -17,11 +17,11 @@ Perfil do aluno: desenvolvedor Java (Spring Boot, JPA, Oracle). Usar analogias c
 - Não avançar sem validar a etapa anterior. Projeto executável ao fim de cada etapa.
 - Evitar bibliotecas que escondam os fundamentos. Sem APIs pagas nos 6 primeiros meses.
 - Registrar decisões em docs/. Commits pequenos (Conventional Commits).
-- Propor desafios para eu resolver sozinho, sem copiar solução.
+- SEM desafios de programação: a IA escreve o código. Os testes (curl, navegador, pnpm test) eu rodo sozinho; a IA só orienta e explica resumidamente o que cada teste verifica.
 - Eu uso o plano GRATUITO do Claude (limite por sessão): ser objetivo, agrupar passos em blocos, evitar repetir o que já foi feito.
 
 ## 3. Formato obrigatório de cada aula
-1 Conceito | 2 Aplicação real | 3 Arquitetura | 4 Mão na massa | 5 Testes | 6 Desafio | 7 Critérios de conclusão | 8 Git | 9 Próxima aula
+1 Conceito (com decisões de system design, foco Eng. de IA) | 2 Aplicação real | 3 Arquitetura | 4 Mão na massa | 5 Roteiro de testes (eu executo) | 6 Critérios de conclusão | 7 Git | 8 Próxima aula
 
 ## 4. Stack
 Frontend: React + TypeScript + Vite. Backend: Node.js + TypeScript + Fastify. Validação: Zod.
@@ -59,7 +59,8 @@ Projeto em ~/Documents/projetos/ai-document-intelligence
 - Aula 0: ambiente (Node 26, pnpm, Ollama, llama3.2:3b validados)
 - Aula 1A: monorepo pnpm (pnpm-workspace.yaml, .node-version, .gitignore, apps/api com nome @aidoc/api)
 - Aula 1B: Fastify + GET /api/ai/health (Ollama) + primeiro teste Vitest
-- Aula 1C: POST /api/ai/chat com streaming SSE (NDJSON do Ollama -> eventos de domínio, cancelamento via AbortController, reply.hijack). Testes passando; falta teste manual com curl
+- Aula 1C: POST /api/ai/chat com streaming SSE (NDJSON do Ollama -> eventos de domínio, cancelamento via AbortController, reply.hijack). Bug corrigido: ouvir close da RESPOSTA (reply.raw), não da requisição
+- Aula 1D: apps/web (React+Vite, proxy /api), parser SSE (chatStream.ts) com testes, hook useChat (histórico, Parar, TTFT e tok/s). Roteiro de testes manual validado
 
 ## 9. Decisões tomadas
 - Monorepo pnpm; pacotes internos com escopo @aidoc/*
@@ -71,9 +72,13 @@ Projeto em ~/Documents/projetos/ai-document-intelligence
 - Tokens são pedaços de palavra. Prefill (lê o prompt, paralelo) vs decode (gera 1 token por vez, limitado pela banda da RAM).
 - Streaming do Ollama = NDJSON, um objeto por token, último com done true.
 - Contexto padrão 4096 tokens. Prompt cache (KV cache) reaproveita prefixo.
+- Streaming esconde latência: métricas separadas TTFT (prefill, cresce com histórico) e tokens/s (decode).
+- SSE (não WebSocket): fluxo unidirecional, HTTP puro. fetch+ReadableStream (não EventSource) porque precisamos de POST.
+- Servidor stateless: cliente reenvia o histórico a cada turno. Cancelamento sobe a cadeia: abort no fetch, close da resposta, abort no Ollama.
+- Testes com inject não pegam bugs de conexão real: sempre validar também com curl.
 
 ## 11. Em andamento
 (nada)
 
 ## 12. Próximo
-Aula 1D: frontend React + Vite consumindo o stream SSE do /api/ai/chat. Antes: teste manual com curl (Ollama no ar) e conferir remoto GitHub.
+Aula 2A (mês 2): engenharia de prompts e system prompt; depois extração estruturada com Zod (e contrato compartilhado @aidoc/shared). Pendente: push do GitHub (rodar no terminal próprio, credenciais).

@@ -29,7 +29,11 @@ export const aiRoutes: FastifyPluginAsync<{ ai: AiService }> = async (
 
     // Elo da cadeia de cancelamento: cliente desconectou -> aborta o Ollama.
     const controller = new AbortController();
-    req.raw.on("close", () => controller.abort());
+    // Escuta a RESPOSTA, não a requisição: req "close" dispara quando o corpo
+    // termina de ser lido, não quando o cliente desconecta.
+    reply.raw.on("close", () => {
+      if (!reply.raw.writableFinished) controller.abort();
+    });
 
     try {
       for await (const event of ai.chatStream(messages, controller.signal)) {
