@@ -62,6 +62,7 @@ Projeto em ~/Documents/projetos/ai-document-intelligence
 - Aula 1C: POST /api/ai/chat com streaming SSE (NDJSON do Ollama -> eventos de domínio, cancelamento via AbortController, reply.hijack). Bug corrigido: ouvir close da RESPOSTA (reply.raw), não da requisição
 - Aula 1D: apps/web (React+Vite, proxy /api), parser SSE (chatStream.ts) com testes, hook useChat (histórico, Parar, TTFT e tok/s). Roteiro de testes manual validado
 - Aula 2A: system prompt versionado no servidor (prompts.ts, buildMessages descarta system do cliente), temperature e num_ctx configuráveis por env. Testes manuais 2,3,4,6 feitos; teste 5 (temperature=0 idêntico) pendente de confirmação
+- Aula 2B: extração estruturada. packages/shared (@aidoc/shared) com schema Zod; POST /api/ai/extract (format=JSON Schema no Ollama, temperature 0, retry com feedback do Zod, 422 se esgotar); grounding.ts anula data/valor/partes sem base no texto e informa em `removed`; few-shot com null no prompt. Validado manualmente (caso sem data e caso feliz)
 
 ## 9. Decisões tomadas
 - Monorepo pnpm; pacotes internos com escopo @aidoc/*
@@ -78,10 +79,12 @@ Projeto em ~/Documents/projetos/ai-document-intelligence
 - Servidor stateless: cliente reenvia o histórico a cada turno. Cancelamento sobe a cadeia: abort no fetch, close da resposta, abort no Ollama.
 - System prompt: papel, regras, formato, fallback. Vive no servidor (fronteira contra prompt injection), é versionado, custa tokens em todo turno (99 tokens para um 'oi'). Prompt reduz alucinação mas não elimina: motivo do RAG.
 - Temperature: baixa (0.2) para produto factual, 0 para avaliação reproduzível; 0.2 ainda varia em perguntas abertas.
+- Zod valida FORMA em runtime (tipos TS somem na compilação); o schema gera tipo, validação e JSON Schema. `format` do Ollama garante JSON válido, não conteúdo verdadeiro.
+- Alucinação estruturada: dado inventado mas válido passa no Zod. Defesas: few-shot com null + grounding determinístico no código (LLM propõe, código verifica). Campo `removed` dá observabilidade. Teste unitário com texto limpo dá falsa confiança (bug da vírgula colada no número).
 - Testes com inject não pegam bugs de conexão real: sempre validar também com curl.
 
 ## 11. Em andamento
 (nada)
 
 ## 12. Próximo
-Aula 2B: extração estruturada (JSON validado com Zod, tratar JSON inválido, pacote @aidoc/shared). Pendente: push do GitHub (no terminal próprio).
+Aula 3A (mês 3): embeddings e busca semântica (conceito de vetores, similaridade, pgvector via Docker Compose). Pendente: push do GitHub (terminal próprio); migrar ChatEvent do web para @aidoc/shared.

@@ -7,6 +7,7 @@ describe("GET /api/ai/health", () => {
       ai: {
         checkHealth: async () => ({ status: "up", version: "0.0.0-test" }),
         chatStream: async function* () {},
+        generateJson: async () => "{}",
       },
     });
 

@@ -20,6 +20,8 @@ export type ChatEvent =
 
 export type AiService = {
   checkHealth(): Promise<OllamaHealth>;
+  /** Resposta inteira (sem streaming), com saída restrita a um JSON Schema. */
+  generateJson(messages: ChatMessage[], schema: object): Promise<string>;
   chatStream(
     messages: ChatMessage[],
     signal: AbortSignal,
@@ -48,6 +50,24 @@ export function createAiService(
   options: ModelOptions = { temperature: 0.2, numCtx: 4096 },
 ): AiService {
   return {
+    async generateJson(messages, schema) {
+      const res = await fetch(`${baseUrl}/api/chat`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          model,
+          messages,
+          stream: false,
+          format: schema, // constrained decoding: só tokens que formam JSON válido
+          options: { temperature: 0, num_ctx: options.numCtx }, // extração = determinística
+        }),
+        signal: AbortSignal.timeout(120_000),
+      });
+      if (!res.ok) throw new Error(`Ollama respondeu HTTP ${res.status}`);
+      const body = (await res.json()) as { message?: { content?: string } };
+      return body.message?.content ?? "";
+    },
+
     async checkHealth() {
       try {
         const res = await fetch(`${baseUrl}/api/version`, {

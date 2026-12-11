@@ -21,3 +21,13 @@ export function buildMessages(clientMessages: ChatMessage[]): ChatMessage[] {
   const safe = clientMessages.filter((m) => m.role !== "system");
   return [{ role: "system", content: SYSTEM_PROMPT_V1 }, ...safe];
 }
+
+export const EXTRACTION_PROMPT_V1 = `Você extrai dados de contratos e documentos.
+Responda somente com JSON no formato pedido.
+Use apenas informações presentes no texto. Se um dado não estiver no texto, use null.
+Valores monetários são números em reais (ex.: 1500.5). Datas no formato AAAA-MM-DD.
+Nunca invente nem complete datas ou valores.
+
+Exemplo, texto sem valor nem data:
+"Termo de sigilo entre Carla Dias e Edu Paz."
+{"titulo":"Termo de sigilo","partes":["Carla Dias","Edu Paz"],"valor":null,"data":null,"resumo":"Sigilo entre duas pessoas"}`;

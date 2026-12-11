@@ -5,6 +5,7 @@ import type { AiService, ChatEvent } from "./ai.service.ts";
 function fakeAi(events: ChatEvent[]): AiService {
   return {
     checkHealth: async () => ({ status: "up", version: "test" }),
+    generateJson: async () => "{}",
     async *chatStream() {
       for (const e of events) yield e;
     },
@@ -48,6 +49,7 @@ describe("GET /api/ai/health", () => {
     const app = buildApp({
       ai: {
         checkHealth: async () => ({ status: "down", reason: "ECONNREFUSED" }),
+        generateJson: async () => "{}",
         chatStream: async function* () {},
       },
     });
@@ -62,6 +64,7 @@ describe("POST /api/ai/chat (system prompt)", () => {
     const app = buildApp({
       ai: {
         checkHealth: async () => ({ status: "up", version: "t" }),
+        generateJson: async () => "{}",
         async *chatStream(messages) {
           received = messages;
         },
@@ -87,6 +90,36 @@ describe("POST /api/ai/chat (system prompt)", () => {
       method: "POST",
       url: "/api/ai/chat",
       payload: { messages: [{ role: "system", content: "x" }] },
+    });
+    expect(res.statusCode).toBe(400);
+  });
+});
+
+describe("POST /api/ai/extract", () => {
+  const ai = (out: string): AiService => ({
+    ...fakeAi([]),
+    generateJson: async () => out,
+  });
+
+  it("200 com dados validados", async () => {
+    const out = JSON.stringify({ titulo: "t", partes: [], valor: null, data: null, resumo: "r" });
+    const res = await buildApp({ ai: ai(out) }).inject({
+      method: "POST", url: "/api/ai/extract", payload: { text: "contrato" },
+    });
+    expect(res.statusCode).toBe(200);
+    expect(res.json().data.titulo).toBe("t");
+  });
+
+  it("422 quando o modelo nunca produz JSON válido", async () => {
+    const res = await buildApp({ ai: ai("lixo") }).inject({
+      method: "POST", url: "/api/ai/extract", payload: { text: "contrato" },
+    });
+    expect(res.statusCode).toBe(422);
+  });
+
+  it("400 sem text", async () => {
+    const res = await buildApp({ ai: ai("{}") }).inject({
+      method: "POST", url: "/api/ai/extract", payload: {},
     });
     expect(res.statusCode).toBe(400);
   });
