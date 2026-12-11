@@ -61,6 +61,7 @@ Projeto em ~/Documents/projetos/ai-document-intelligence
 - Aula 1B: Fastify + GET /api/ai/health (Ollama) + primeiro teste Vitest
 - Aula 1C: POST /api/ai/chat com streaming SSE (NDJSON do Ollama -> eventos de domínio, cancelamento via AbortController, reply.hijack). Bug corrigido: ouvir close da RESPOSTA (reply.raw), não da requisição
 - Aula 1D: apps/web (React+Vite, proxy /api), parser SSE (chatStream.ts) com testes, hook useChat (histórico, Parar, TTFT e tok/s). Roteiro de testes manual validado
+- Aula 2A: system prompt versionado no servidor (prompts.ts, buildMessages descarta system do cliente), temperature e num_ctx configuráveis por env. Testes manuais 2,3,4,6 feitos; teste 5 (temperature=0 idêntico) pendente de confirmação
 
 ## 9. Decisões tomadas
 - Monorepo pnpm; pacotes internos com escopo @aidoc/*
@@ -75,10 +76,12 @@ Projeto em ~/Documents/projetos/ai-document-intelligence
 - Streaming esconde latência: métricas separadas TTFT (prefill, cresce com histórico) e tokens/s (decode).
 - SSE (não WebSocket): fluxo unidirecional, HTTP puro. fetch+ReadableStream (não EventSource) porque precisamos de POST.
 - Servidor stateless: cliente reenvia o histórico a cada turno. Cancelamento sobe a cadeia: abort no fetch, close da resposta, abort no Ollama.
+- System prompt: papel, regras, formato, fallback. Vive no servidor (fronteira contra prompt injection), é versionado, custa tokens em todo turno (99 tokens para um 'oi'). Prompt reduz alucinação mas não elimina: motivo do RAG.
+- Temperature: baixa (0.2) para produto factual, 0 para avaliação reproduzível; 0.2 ainda varia em perguntas abertas.
 - Testes com inject não pegam bugs de conexão real: sempre validar também com curl.
 
 ## 11. Em andamento
 (nada)
 
 ## 12. Próximo
-Aula 2A (mês 2): engenharia de prompts e system prompt; depois extração estruturada com Zod (e contrato compartilhado @aidoc/shared). Pendente: push do GitHub (rodar no terminal próprio, credenciais).
+Aula 2B: extração estruturada (JSON validado com Zod, tratar JSON inválido, pacote @aidoc/shared). Pendente: push do GitHub (no terminal próprio).

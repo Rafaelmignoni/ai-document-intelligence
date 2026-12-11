@@ -35,7 +35,18 @@ type OllamaChunk = {
   total_duration?: number;
 };
 
-export function createAiService(baseUrl: string, model: string): AiService {
+export type ModelOptions = {
+  /** 0 = determinístico/factual; ~1 = criativo. Documentos pedem baixa. */
+  temperature: number;
+  /** Janela de contexto em tokens (histórico + prompt + resposta). */
+  numCtx: number;
+};
+
+export function createAiService(
+  baseUrl: string,
+  model: string,
+  options: ModelOptions = { temperature: 0.2, numCtx: 4096 },
+): AiService {
   return {
     async checkHealth() {
       try {
@@ -59,7 +70,15 @@ export function createAiService(baseUrl: string, model: string): AiService {
         res = await fetch(`${baseUrl}/api/chat`, {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ model, messages, stream: true }),
+          body: JSON.stringify({
+            model,
+            messages,
+            stream: true,
+            options: {
+              temperature: options.temperature,
+              num_ctx: options.numCtx,
+            },
+          }),
           signal,
         });
       } catch (err) {

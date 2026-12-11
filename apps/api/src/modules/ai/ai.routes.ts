@@ -1,5 +1,6 @@
 import type { FastifyPluginAsync } from "fastify";
 import type { AiService, ChatMessage } from "./ai.service.ts";
+import { buildMessages } from "./prompts.ts";
 
 type ChatBody = { messages: ChatMessage[] };
 
@@ -13,8 +14,13 @@ export const aiRoutes: FastifyPluginAsync<{ ai: AiService }> = async (
   });
 
   app.post<{ Body: ChatBody }>("/chat", async (req, reply) => {
-    const { messages } = req.body;
-    if (!Array.isArray(messages) || messages.length === 0) {
+    const { messages } = req.body ?? {};
+    if (!Array.isArray(messages)) {
+      return reply.code(400).send({ error: "messages é obrigatório" });
+    }
+    // Servidor decide o system prompt; descarta o "system" do cliente.
+    const finalMessages = buildMessages(messages);
+    if (finalMessages.length < 2) {
       return reply.code(400).send({ error: "messages é obrigatório" });
     }
 
@@ -36,7 +42,7 @@ export const aiRoutes: FastifyPluginAsync<{ ai: AiService }> = async (
     });
 
     try {
-      for await (const event of ai.chatStream(messages, controller.signal)) {
+      for await (const event of ai.chatStream(finalMessages, controller.signal)) {
         if (controller.signal.aborted) break;
         reply.raw.write(`data: ${JSON.stringify(event)}\n\n`);
       }

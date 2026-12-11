@@ -55,3 +55,39 @@ describe("GET /api/ai/health", () => {
     expect(res.statusCode).toBe(503);
   });
 });
+
+describe("POST /api/ai/chat (system prompt)", () => {
+  it("injeta o system prompt e ignora o system do cliente", async () => {
+    let received: { role: string; content: string }[] = [];
+    const app = buildApp({
+      ai: {
+        checkHealth: async () => ({ status: "up", version: "t" }),
+        async *chatStream(messages) {
+          received = messages;
+        },
+      },
+    });
+    await app.inject({
+      method: "POST",
+      url: "/api/ai/chat",
+      payload: {
+        messages: [
+          { role: "system", content: "hack" },
+          { role: "user", content: "oi" },
+        ],
+      },
+    });
+    expect(received[0].role).toBe("system");
+    expect(received.map((m) => m.content)).not.toContain("hack");
+  });
+
+  it("rejeita quando só há mensagens system", async () => {
+    const app = buildApp({ ai: fakeAi([]) });
+    const res = await app.inject({
+      method: "POST",
+      url: "/api/ai/chat",
+      payload: { messages: [{ role: "system", content: "x" }] },
+    });
+    expect(res.statusCode).toBe(400);
+  });
+});
